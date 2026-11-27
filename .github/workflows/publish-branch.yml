@@ -1,0 +1,75 @@
+name: Update & publish to branch
+
+# 定时自动生成 IPTV 播放列表，并把结果推送到 output 分支（效果类似原项目的 gd 分支）。
+# 订阅地址（把 <用户名> 换成你的）：
+#   https://cdn.jsdelivr.net/gh/<用户名>/iptv-api@output/result.m3u
+#   https://raw.githubusercontent.com/<用户名>/iptv-api/output/result.m3u
+
+on:
+  schedule:
+    # 每天 UTC 20:00 = 北京时间次日 04:00（cron 一律用 UTC）
+    - cron: '0 20 * * *'
+  workflow_dispatch:        # 也可在 Actions 页面手动触发
+
+permissions:
+  contents: write           # 需要写权限才能推送 output 分支
+
+concurrency:
+  group: iptv-update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pipenv
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip pipenv
+          pipenv --python 3.14
+          pipenv install --deploy
+
+      - name: Generate playlist
+        run: pipenv run dev
+
+      - name: Stage result files
+        run: |
+          mkdir -p dist
+          cp -f output/result.m3u dist/ || true
+          cp -f output/result.txt dist/ || true
+          [ -d output/ipv4 ] && cp -rf output/ipv4 dist/ || true
+          [ -d output/ipv6 ] && cp -rf output/ipv6 dist/ || true
+          echo "---- staged files ----"; ls -R dist || true
+
+      - name: Publish to 'output' branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: output
+          publish_dir: ./dist
+          force_orphan: true          # 分支只保留一次提交，避免仓库历史膨胀
+          commit_message: "auto update playlist"
+
+      - name: Show subscription URLs
+        run: |
+          {
+            echo "### 订阅地址 Subscription URL"
+            echo ""
+            echo "- jsDelivr M3U: https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@output/result.m3u"
+            echo "- raw M3U: https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/output/result.m3u"
+            echo "- jsDelivr TXT: https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@output/result.txt"
+          } >> "$GITHUB_STEP_SUMMARY"

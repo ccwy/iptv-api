@@ -3,9 +3,28 @@
 # This is a list of subscription sources, with one subscription address per line
 # Supports setting UA: https://xxx.com/subscribe.m3u UA="xxx"
 
+# ============================================================
+# 统一采用 jsDelivr CDN 加速：cdn.jsdelivr.net/gh/用户/仓库@分支/路径
+# （国内访问快、稳定；已合并 gd 开发者自用源 + 本机验证源，共 8 个，2026-11-27 全部实测可拉）
+# 注意：改了源之后无需再配 config.ini 的 cdn_url（地址本身已是 CDN 直链）
+# ============================================================
 
+# --- IPv4 / 综合（核心，建议保留）---
+https://cdn.jsdelivr.net/gh/iptv-org/iptv@master/streams/cn.m3u
+https://cdn.jsdelivr.net/gh/suxuang/myIPTV@main/ipv4.m3u
+https://cdn.jsdelivr.net/gh/vbskycn/iptv@master/tv/iptv4.m3u
+https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/cn.m3u
+https://cdn.jsdelivr.net/gh/vbskycn/iptv@master/tv/iptv4.txt
+# kimwang 大合集：约 1.2MB / 13000+ 行（config.ini 已把 request_timeout 提到 30s）
+https://cdn.jsdelivr.net/gh/kimwang1978/collect-tv-txt@main/others_output.txt
 
+# --- 需要 IPv6 网络才可用（纯 IPv4 环境可删掉这两行）---
+https://cdn.jsdelivr.net/gh/suxuang/myIPTV@main/ipv6.m3u
+https://cdn.jsdelivr.net/gh/fanmingming/live@main/tv/m3u/ipv6.m3u
 
+# ============================================================
+# 由 pr_source_harvester.py 采集的新源（自动转成 jsDelivr 形式）会追加在 [WHITELIST] 之前
+# ============================================================
 
 [WHITELIST]
 # 以下是订阅源的白名单，白名单内的订阅源获取的接口将不会参与测速，始终保留至结果最前。
